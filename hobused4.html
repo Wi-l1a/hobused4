@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="et">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hobuste Register ja Test</title>
+    <style>
+        /* SINU OLEMASOLEV STIIL + UUENDUSED */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f8f4f0;
+            color: #4a3728;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .header, .quiz-header {
+            text-align: center;
+            margin-bottom: 30px;
+            width: 100%;
+            max-width: 600px;
+        }
+        .horse-container, #quiz-container {
+            width: 100%;
+            max-width: 600px;
+            margin-bottom: 50px;
+        }
+        details {
+            background-color: #ffffff;
+            border: 1px solid #dcd0c0;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        summary {
+            padding: 15px;
+            font-size: 1.2em;
+            font-weight: bold;
+            cursor: pointer;
+            list-style: none;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        summary::after { content: '▼'; font-size: 0.8em; color: #8b7355; }
+        details[open] summary::after { content: '▲'; }
+        
+        .content { padding: 15px; border-top: 1px solid #eee; }
+        .info-table { width: 100%; border-collapse: collapse; }
+        .info-table td { padding: 8px 0; vertical-align: top; border-bottom: 1px solid #f9f9f9; }
+        .label { font-weight: bold; width: 120px; color: #8b4513; }
+
+        /* TESTI STIILID */
+        #quiz-container {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            border: 2px solid #8b4513;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        .question-box {
+            background: #fff9f0;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 5px solid #8b4513;
+            margin-bottom: 20px;
+            font-size: 1.05em;
+            line-height: 1.5;
+        }
+        .option-btn {
+            display: block;
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            background: white;
+            border: 1px solid #dcd0c0;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1em;
+            transition: 0.2s;
+            text-align: left;
+        }
+        .option-btn:hover { background: #fdfaf5; border-color: #8b4513; }
+        .correct { background: #d4edda !important; border-color: #28a745 !important; color: #155724; }
+        .wrong { background: #f8d7da !important; border-color: #dc3545 !important; color: #721c24; }
+        
+        #next-btn {
+            display: none;
+            margin: 20px auto 0;
+            padding: 10px 25px;
+            background: #8b4513;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        #score-board { text-align: center; font-weight: bold; margin-bottom: 10px; color: #8b4513; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>Hobuste Register</h1>
+    <p>Klõpsa nimele, et näha andmeid</p>
+</div>
+
+<div class="horse-container" id="horseList">
+    </div>
+
+<hr style="width: 100%; max-width: 600px; margin: 40px 0; border: 0; border-top: 1px solid #dcd0c0;">
+
+<div class="quiz-header">
+    <h2>Tuvastamise Test</h2>
+    <p>Arva ära hobune tema kirjelduse järgi</p>
+</div>
+
+<div id="quiz-container">
+    <div id="score-board">Õigeid vastuseid: <span id="score">0</span></div>
+    <div id="question" class="question-box">Vajuta nuppu, et alustada!</div>
+    <div id="options"></div>
+    <button id="next-btn" onclick="generateQuestion()">Järgmine küsimus</button>
+</div>
+
+<script>
+// SINU ANDMED
+const horses = [
+    { nimi: "Fuero", varvus: "Kõrb", sugu: "ruun", pea: "pööris silmade keskjoonel, lauk otsmikult ümber parema sõõrme ja vasakust sõõrmest läbi ülamokale", kere: "pööris hingetorul", ve: "-", pe: "-", vt: "1/3 pöida valge", pt: "-" },
+    { nimi: "Hoffman", varvus: "Raudjas", sugu: "ruun", pea: "viltune täht laubal, 1/3 ninalt laienevalt kiil lihaja laiguna paremasse sõõrmesse ja kiiluga vas. sõõrmesse, par. sõõrmes tume täpp, alamoka serv lihajalt valge", kere: "0", ve: "sõrgats tagant 1/3 kämmalt valge", pe: "e/ü 3/4 kämmalt eest, tagant kiiluga randmeliigeseni valge, kabi hele", vt: "2/3 pöida valge, kabi hele", pt: "pöid valge, kabi hele" },
+    { nimi: "Ex Boyfriend", varvus: "Tumekõrb", sugu: "ruun", pea: "pööris silmade keskjoonest paremal, pöörise ümber täht", kere: "-", ve: "sõrgats valge, kabi hele", pe: "sõrgats valge, kabi hele", vt: "sõrgats valge, kabi hele", pt: "-" },
+    { nimi: "Bounty Hunter", varvus: "Kõrb", sugu: "ruun", pea: "pööris silmade ülajoonel, pöörisest ülal täht, sõõrmete vahel valge laik", kere: "pöörised mõlemal pool kuklal", ve: "-", pe: "-", vt: "-", pt: "-" },
+    { nimi: "Balantir", varvus: "Kõrb", sugu: "ruun", pea: "pööris keskel silmade joonel, pöörisest v. karvu", kere: "pöörised mõl. pool kukla taga", ve: "seest 1/3 kämmalt, väljast sõrg. liigesele v.", pe: "0", vt: "sõrg. liigesele v., kabi v.", pt: "seest sõrg. liigesele, väljast sõrg. v., kabi v." },
+    { nimi: "Hestia", varvus: "Kõrb", sugu: "mära", pea: "rombjas täht laubalt ninale, sõõrmete vahel lih. kübe, alamoka paremas servas lih. laik lõuatsile", kere: "0", ve: "0", pe: "0", vt: "seest e/ü kiiluga üle sõrgatsiliigese, väljast e/ü sõrgats v.", pt: "seest sõrgats, väljast e/ü pool sõrgatsit v." },
+    { nimi: "Virsik", varvus: "Võik", sugu: "mära", pea: "1 pööris silmade vahelisel joonel", kere: "0", ve: "0", pe: "kabi väljast e/ü hele", vt: "0", pt: "0" },
+    { nimi: "Ariessa", varvus: "Kõrb / kõrbhiirjas", sugu: "mära", pea: "ebakorrapärane täht paremal pool laubal, ninamikul ebaühtlane täht", kere: "0", ve: "0", pe: "0", vt: "eest kannaliiges, tagant pöid valge, kabi hele", pt: "pöid eü. valge, kabi hele" },
+    { nimi: "Pandera", varvus: "Mustjaskõrb", sugu: "mära", pea: "1 pööris laubal", kere: "0", ve: "0", pe: "0", vt: "0", pt: "0" },
+    { nimi: "Avesola", varvus: "Hall", sugu: "mära", pea: "kaks pöörist horisontaalselt silmade ülajoonel, kõrgel osmikul täpp, sõõrmete vahel valge laik", kere: "-", ve: "piire valge", pe: "piire seest valge", vt: "sõrgats valge", pt: "sõrgats valge" },
+    { nimi: "Zelina", varvus: "Raudjas", sugu: "mära", pea: "pööris keskel silmade joonel, teine pööris selle all, lauk pööristest ninale, sõõrmete vahel lihajas laik, alamokal vas. lihajas täpp", kere: "pöörised mõl. pool kukla taga", ve: "sõrg. v., kabi v.", pe: "sõrg. v., kabi v.", vt: "1/2 pöida v., kabi kirju", pt: "piire v., kabi kirju" },
+    { nimi: "Bellflower", varvus: "Kõrb", sugu: "mära", pea: "pööris silmade keskjoonel, pöörisest e/ü lauk sõõrmete vahele lihajaks laiguks", kere: "-", ve: "1/2 sõrgatsit valge, piirdel tumedad täpid, kabi hele", pe: "e/ü sõrgatsiliigesele valge, piirdel tumedad täpid, kabi kirju", vt: "e/ü sõrgats valge, piirdel tumedad täpid, kabi kirju", pt: "e/ü sõrgatsiliiges valge, piirdel tumedad täpid, kabi kirju" },
+    { nimi: "Zenobia", varvus: "Kõrb", sugu: "mära", pea: "pööris silmade ülajoonel, ebakorrapärane täht, ninalt paremasse sõõrmesse valge laik, alamoka serv valge", kere: "pöörised mõlemal pool kuklal", ve: "-", pe: "-", vt: "piire seest valge, kabi kirju", pt: "1/2 pöida valge, kabi hele" }
+];
+
+// 1. TÄIDA REGISTER
+const horseList = document.getElementById('horseList');
+horses.forEach(horse => {
+    const horseDetails = document.createElement('details');
+    horseDetails.innerHTML = `
+        <summary>${horse.nimi}</summary>
+        <div class="content">
+            <table class="info-table">
+                <tr><td class="label">Värvus:</td><td>${horse.varvus}</td></tr>
+                <tr><td class="label">Sugu:</td><td>${horse.sugu}</td></tr>
+                <tr><td class="label">Pea:</td><td>${horse.pea}</td></tr>
+                <tr><td class="label">Kere:</td><td>${horse.kere}</td></tr>
+                <tr><td class="label">Jalad:</td><td>V.esi: ${horse.ve}, P.esi: ${horse.pe}<br>V.taga: ${horse.vt}, P.taga: ${horse.pt}</td></tr>
+            </table>
+        </div>
+    `;
+    horseList.appendChild(horseDetails);
+});
+
+// 2. TESTI LOOGIKA
+let score = 0;
+let canAnswer = true;
+
+function generateQuestion() {
+    canAnswer = true;
+    document.getElementById('next-btn').style.display = 'none';
+    const optionsDiv = document.getElementById('options');
+    optionsDiv.innerHTML = '';
+    
+    // Vali suvaline hobune (kellel on kirjelduse andmed olemas)
+    const validHorses = horses.filter(h => h.pea !== "-" && h.pea !== "");
+    const correctHorse = validHorses[Math.floor(Math.random() * validHorses.length)];
+    
+    // Kuva küsimus
+    document.getElementById('question').innerHTML = `
+        <strong>Värvus:</strong> ${correctHorse.varvus}<br>
+        <strong>Pea:</strong> ${correctHorse.pea}<br>
+        <strong>Kere:</strong> ${correctHorse.kere}<br>
+        <strong>V.taga jalg:</strong> ${correctHorse.vt}
+    `;
+
+    // Vali 4 valet vastust lisaks
+    let choices = [correctHorse.nimi];
+    while(choices.length < 5) {
+        let randomName = horses[Math.floor(Math.random() * horses.length)].nimi;
+        if(!choices.includes(randomName)) choices.push(randomName);
+    }
+    
+    // Sega valikud
+    choices.sort(() => Math.random() - 0.5);
+
+    // Loo nupud
+    choices.forEach(choice => {
+        const btn = document.createElement('button');
+        btn.className = 'option-btn';
+        btn.innerText = choice;
+        btn.onclick = () => checkAnswer(btn, choice, correctHorse.nimi);
+        optionsDiv.appendChild(btn);
+    });
+}
+
+function checkAnswer(btn, choice, correctName) {
+    if(!canAnswer) return;
+    canAnswer = false;
+
+    const allBtns = document.querySelectorAll('.option-btn');
+    
+    if(choice === correctName) {
+        btn.classList.add('correct');
+        score++;
+        document.getElementById('score').innerText = score;
+    } else {
+        btn.classList.add('wrong');
+        // Näita, mis oli õige
+        allBtns.forEach(b => {
+            if(b.innerText === correctName) b.classList.add('correct');
+        });
+    }
+    document.getElementById('next-btn').style.display = 'block';
+}
+
+// Käivita esimene küsimus
+generateQuestion();
+</script>
+
+</body>
+</html>
